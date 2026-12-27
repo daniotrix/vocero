@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vocero</title>
+<style>
+  :root { color-scheme: dark; --cyan: #25f4ee; --pink: #fe2c55; --red: #ff0000; --purple: #9146ff;
+    --bg: #0e0e10; --card: #18181b; --field: #0e0e10; --line: #ffffff1a; --muted: #a9a9b3;
+    --mix: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink), var(--red)); }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.45 system-ui, sans-serif; color: #f1f1f1; margin: 0 auto; max-width: 76rem; min-height: 100vh; padding: 1.5rem 1rem; }
+  html { background: radial-gradient(40rem 30rem at 0 0, #25f4ee1f, transparent), radial-gradient(45rem 35rem at 100% 0, #ff000026, transparent),
+    radial-gradient(45rem 35rem at 20% 100%, #9146ff2e, transparent), radial-gradient(40rem 30rem at 80% 100%, #fe2c551f, transparent), var(--bg) fixed; }
+  header { display: flex; align-items: center; gap: .8rem; margin-bottom: 1.2rem; }
+  .logo { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: .8rem; background: #000;
+    box-shadow: -3px 0 0 var(--cyan), 3px 0 0 var(--pink), 0 0 18px var(--purple); }
+  .logo::after { content: ""; border-left: 1rem solid var(--red); border-block: .6rem solid transparent; margin-left: .25rem; }
+  h1 { width: fit-content; font-size: 1.9rem; line-height: 1.1; margin: 0; letter-spacing: -.02em;
+    background: var(--mix); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  header p { margin: 0; color: var(--muted); font-size: .85rem; }
+  h2 { font-size: .95rem; margin: 0 0 .7rem; }
+  section, #chat { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; box-shadow: 0 8px 24px #0006; }
+  section { padding: 1rem; margin-bottom: 1rem; }
+  .tt { border-top: 3px solid transparent;
+    background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(90deg, var(--cyan), var(--pink)) border-box; }
+  .yt { border-top: 3px solid var(--red); }
+  label { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: .6rem 0; }
+  input, select, button { font: inherit; color: inherit; border-radius: .55rem; }
+  input, select { background: var(--field); border: 1px solid var(--line); padding: .45rem .7rem; min-width: 0; }
+  :focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+  select, input[type=range] { width: 60%; }
+  input[type=range] { padding: 0; border: 0; accent-color: var(--purple); }
+  input[type=checkbox] { width: 1.1rem; height: 1.1rem; accent-color: var(--purple); }
+  input[type=number] { width: 5rem; }
+  button { background: #2a2a30; border: 1px solid var(--line); padding: .45rem .9rem; cursor: pointer; font-weight: 600; transition: filter .15s, transform .1s; }
+  button:hover { filter: brightness(1.25); }
+  button:active { transform: scale(.97); }
+  .tt form button:not([type=button]), #test { background: var(--pink); border-color: var(--pink); color: #fff; }
+  #test { background: linear-gradient(90deg, var(--purple), var(--pink)); border: 0; }
+  .yt .connect { background: #c00; border-color: #c00; color: #fff; }
+  .knobs { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin: .8rem 0; }
+  .knob { flex-direction: column; gap: .15rem; margin: 0; font-size: .75rem; color: var(--muted); min-width: 4.5rem; }
+  .knob output { color: #f1f1f1; font-weight: 600; }
+  .dial { position: relative; width: 3.2rem; height: 3.2rem; border-radius: 50%; margin-bottom: .2rem;
+    background: conic-gradient(from 225deg, var(--cyan), var(--purple), var(--pink) calc(var(--p, 0) * 270deg), #33333b 0 270deg, transparent 0); }
+  .dial::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: #25252b; }
+  .dial::after { content: ""; position: absolute; left: calc(50% - 1.5px); top: 8px; width: 3px; height: .8rem; border-radius: 2px;
+    background: #fff; transform-origin: 50% calc(1.6rem - 8px); transform: rotate(calc(var(--p, 0) * 270deg - 135deg)); }
+  .dial:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
+  .dial input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ns-resize; touch-action: none; }
+  .yt-row .row input { flex: 1 1 8rem; }
+  #ytList:empty ~ .row .bulk { display: none; }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .row input { flex: 1 1 10rem; }
+  p[id*=tatus] { display: flex; align-items: center; gap: .45rem; margin: .4rem 0 .8rem; font-size: .85rem; color: var(--muted); }
+  p[id*=tatus]::before { content: ""; flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: #666; }
+  p[data-state=on]::before { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  p[data-state=connecting]::before { background: #ffd166; }
+  main { display: grid; gap: 0 1.5rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  #chat { display: flex; flex-direction: column; height: 70vh; overflow: hidden; }
+  #chat::before { content: ""; height: 4px; flex: none; background: var(--mix); }
+  #chat h2 { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: .7rem 1rem; }
+  .source { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; padding: 0 1rem .8rem;
+    border-bottom: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+  .source input { flex: 1; min-width: 12rem; }
+  #log { list-style: none; padding: .7rem 1rem; margin: 0; flex: 1; overflow-y: auto; overflow-wrap: anywhere; }
+  #log li { padding: .45rem .7rem; margin-bottom: .4rem; border-radius: .6rem; background: #ffffff0d; }
+  #log li.skipped { opacity: .45; }
+  #log:empty::after { content: "Aquí aparecerán los comentarios"; display: block; text-align: center; color: var(--muted); margin-top: 3rem; }
+  @media (min-width: 60rem) {
+    main { grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); }
+    #chat { position: sticky; top: 1rem; height: calc(100vh - 2rem); }
+  }
+  .icon { display: inline-block; width: 1.25em; height: 1.25em; margin-right: .45em; vertical-align: -.28em; background: center / contain no-repeat; }
+  .icon.youtube { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%221%22%20y%3D%224.5%22%20width%3D%2222%22%20height%3D%2215%22%20rx%3D%224.5%22%20fill%3D%22%23f00%22%2F%3E%3Cpath%20d%3D%22M10%208.8l6%203.2-6%203.2z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E"); }
+  .icon.tiktok { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%226%22%20fill%3D%22%23000%22%2F%3E%3Cg%20transform%3D%22translate(.6%201.6)%20scale(.9)%22%3E%3Cpath%20d%3D%22M13%204h3c.3%202.2%201.8%203.8%204%204v3c-1.5%200-2.9-.5-4-1.3V15a5.5%205.5%200%201%201-5.5-5.5h.5v3h-.5a2.5%202.5%200%201%200%202.5%202.5z%22%20fill%3D%22%2325f4ee%22%20transform%3D%22translate(-.8%20-.6)%22%2F%3E%3Cpath%20d%3D%22M13%204h3c.3%202.2%201.8%203.8%204%204v3c-1.5%200-2.9-.5-4-1.3V15a5.5%205.5%200%201%201-5.5-5.5h.5v3h-.5a2.5%202.5%200%201%200%202.5%202.5z%22%20fill%3D%22%23fe2c55%22%20transform%3D%22translate(.8%20.6)%22%2F%3E%3Cpath%20d%3D%22M13%204h3c.3%202.2%201.8%203.8%204%204v3c-1.5%200-2.9-.5-4-1.3V15a5.5%205.5%200%201%201-5.5-5.5h.5v3h-.5a2.5%202.5%200%201%200%202.5%202.5z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+  .hint { margin: -.2rem 0 .6rem; font-size: .75rem; color: var(--muted); }
+  section:not(:has(#detectGender:checked)) .gender, section:has(#detectGender:checked) .single { display: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; padding: 0; margin: .6rem 0 0; }
+  .chips:empty { display: none; }
+  .chips li { display: flex; }
+  .chips button { font-size: .85rem; font-weight: 500; padding: .25rem .6rem; }
+  .chips .use { border-radius: 1rem 0 0 1rem; }
+  .chips .forget { border-radius: 0 1rem 1rem 0; border-left: 0; color: var(--muted); }
+  .icon.twitch { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%226%22%20fill%3D%22%239146ff%22%2F%3E%3Cpath%20d%3D%22M6%205h13v9l-4%204h-3l-3%202.5V18H6z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M11%208.5h2v5h-2zm4%200h2v5h-2z%22%20fill%3D%22%239146ff%22%2F%3E%3C%2Fsvg%3E"); }
+  .tw { border-top: 3px solid var(--purple); }
+  .voz { border: 1px solid transparent; border-top-width: 3px; background: linear-gradient(var(--card), var(--card)) padding-box, var(--mix) border-box; }
+  .tw .connect { background: var(--purple); border-color: var(--purple); color: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <span class="logo" aria-hidden="true"></span>
+  <div>
+    <h1>Vocero</h1>
+    <p>Tu chat de TikTok, YouTube y Twitch, en voz alta</p>
+  </div>
+</header>
+
+<main>
+<div>
+<section class="tt">
+  <h2>TikTok</h2>
+  <form id="form" class="row">
+    <input id="username" placeholder="tu usuario de TikTok" autocomplete="off" required>
+    <button>Conectar</button>
+    <button type="button" id="disconnect">Parar</button>
+  </form>
+  <ul id="users" class="chips" aria-label="Usuarios guardados"></ul>
+  <p id="status">Desconectado</p>
+</section>
+
+<section class="yt">
+  <h2>YouTube</h2>
+  <form id="channelForm" class="row">
+    <input id="channel" placeholder="Canal: @nombre o URL" autocomplete="off" required>
+    <button class="connect">Buscar lives</button>
+    <button type="button" id="findAll">Buscar en todos</button>
+  </form>
+  <ul id="channels" class="chips" aria-label="Canales guardados"></ul>
+  <p id="channelStatus">Guarda tu canal y busca sus directos activos</p>
+  <div id="ytList"></div>
+  <div class="row">
+    <button type="button" id="ytAdd">+ Agregar live</button>
+    <button type="button" id="ytAll" class="bulk">Conectar todos</button>
+    <button type="button" id="ytStopAll" class="bulk">Parar todos</button>
+  </div>
+</section>
+
+<section class="tw">
+  <h2>Twitch</h2>
+  <form id="twForm" class="row">
+    <input id="twitch" placeholder="Canal de Twitch" autocomplete="off" required>
+    <button class="connect">Conectar</button>
+    <button type="button" id="twDisconnect">Parar</button>
+  </form>
+  <ul id="twChannels" class="chips" aria-label="Canales de Twitch guardados"></ul>
+  <p id="twStatus">Desconectado</p>
+</section>
+
+<section class="voz">
+  <h2>Voz y filtros</h2>
+  <label>Leer de TikTok
+    <select id="audience">
+      <option value="all">Todos</option>
+      <option value="followers">Solo seguidores</option>
+    </select>
+  </label>
+  <label>Leer de YouTube
+    <select id="ytAudience">
+      <option value="all">Todos</option>
+      <option value="members">Solo miembros y moderadores</option>
+    </select>
+  </label>
+  <label>Leer de Twitch
+    <select id="twAudience">
+      <option value="all">Todos</option>
+      <option value="members">Solo suscriptores y moderadores</option>
+    </select>
+  </label>
+  <label>Detectar género <input type="checkbox" id="detectGender"></label>
+  <p class="hint gender">Se adivina por el nombre y no es 100% preciso: puede equivocarse. Si no se reconoce, se usa la voz neutral.</p>
+  <label class="gender">Voz de hombre <select id="maleVoice"></select></label>
+  <label class="gender">Voz de mujer <select id="femaleVoice"></select></label>
+  <label class="gender">Voz neutral <select id="neutralVoice"></select></label>
+  <label class="single">Voz <select id="voice"></select></label>
+  <div class="knobs">
+    <label class="knob"><span class="dial"><input type="range" id="rate" min="0.7" max="1.6" step="0.1" value="1"></span>Velocidad<output></output></label>
+    <label class="knob"><span class="dial"><input type="range" id="pitch" min="-30" max="80" step="5" value="0"></span>Tono<output></output></label>
+    <label class="knob"><span class="dial"><input type="range" id="volume" min="0" max="1" step="0.05" value="1"></span>Volumen<output></output></label>
+  </div>
+  <label>Máximo de caracteres <input type="number" id="maxLength" min="20" max="300" value="150"></label>
+  <label>Máximo en espera <input type="number" id="maxQueue" min="1" max="50" value="8"></label>
+  <label>Decir el nombre <input type="checkbox" id="sayName" checked></label>
+  <label>Palabras bloqueadas <input id="blocked" placeholder="separadas por comas"></label>
+  <div class="row">
+    <button type="button" id="test">Probar voz</button>
+    <button type="button" id="skip">Saltar</button>
+    <button type="button" id="clear">Vaciar cola</button>
+  </div>
+</section>
+
+</div>
+<aside id="chat">
+  <h2>Chat unificado <span class="row"><button type="button" id="clearChat">Vaciar chat</button><button type="button" id="popout">Abrir en ventana</button></span></h2>
+  <p class="source">Fuente web para OBS o LIVE Studio:
+    <input id="overlayUrl" readonly> <button type="button" id="copyUrl">Copiar</button></p>
+  <ul id="log"></ul>
+</aside>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const settings = ['username', 'audience', 'ytAudience', 'twitch', 'twAudience', 'voice', 'detectGender', 'maleVoice', 'femaleVoice', 'neutralVoice', 'rate', 'pitch', 'volume', 'sayName', 'maxLength', 'maxQueue', 'blocked'];
+const saved = JSON.parse(localStorage.getItem('tts') || '{}');
+const prop = (el) => (el.type === 'checkbox' ? 'checked' : 'value');
+
+function save() {
+  for (const id of settings) saved[id] = $(id)[prop($(id))];
+  localStorage.setItem('tts', JSON.stringify(saved));
+}
+function restore(id) {
+  if (id in saved) $(id)[prop($(id))] = saved[id];
+}
+settings.forEach((id) => {
+  restore(id);
+  $(id).addEventListener('input', save);
+});
+
+// Perillas: se giran arrastrando, con la rueda o con las flechas; doble clic vuelve al valor inicial.
+const formats = {
+  rate: (v) => v.toFixed(1) + '×',
+  pitch: (v) => (v > 0 ? '+' : '') + v,
+  volume: (v) => Math.round(v * 100) + '%',
+};
+document.querySelectorAll('.knob input').forEach((input) => {
+  const show = () => {
+    const v = Number(input.value);
+    input.parentElement.style.setProperty('--p', (v - input.min) / (input.max - input.min));
+    input.closest('.knob').querySelector('output').textContent = formats[input.id]?.(v) ?? v;
+  };
+  const set = (v) => {
+    input.value = v; // el navegador ajusta al rango y al paso
+    input.dispatchEvent(new Event('input'));
+  };
+  let start = null;
+  input.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    input.focus();
+    input.setPointerCapture(e.pointerId);
+    start = { x: e.clientX, y: e.clientY, value: Number(input.value) };
+  });
+  input.addEventListener('pointermove', (e) => {
+    if (start) set(start.value + ((e.clientX - start.x + start.y - e.clientY) / 150) * (input.max - input.min));
+  });
+  input.addEventListener('lostpointercapture', () => { start = null; });
+  input.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    set(Number(input.value) - Math.sign(e.deltaY) * input.step);
+  }, { passive: false });
+  input.addEventListener('dblclick', () => set(input.defaultValue));
+  input.addEventListener('input', show);
+  show();
+});
+
+// Voces: "edge:" son neuronales (usan internet), "local:" las del sistema (sin internet).
+function addGroup(select, label, options) {
+  if (!options.length) return;
+  const group = document.createElement('optgroup');
+  group.label = label;
+  group.append(...options.map(([value, text]) => new Option(text, value)));
+  select.append(group);
+}
+let edgeVoices = [];
+// Cada lista con su filtro de género y su voz inicial.
+const voiceSelects = { voice: [null, ''], maleVoice: ['Male', 'edge:es-MX-JorgeNeural'], femaleVoice: ['Female', 'edge:es-MX-DaliaNeural'], neutralVoice: [null, 'robot:es-MX-JorgeNeural'] };
+function renderVoices() {
+  for (const [id, [gender, initial]] of Object.entries(voiceSelects)) {
+    const select = $(id);
+    select.replaceChildren();
+    if (!gender && edgeVoices.length) addGroup(select, 'Efectos (requieren internet)', [['robot:es-MX-JorgeNeural', 'Robot']]);
+    addGroup(select, 'Neuronales (requieren internet)', edgeVoices.filter((v) => !gender || v.gender === gender).map((v) =>
+      ['edge:' + v.id, `${v.id.split('-')[2].replace('Neural', '')} · ${v.locale} · ${v.gender === 'Female' ? 'mujer' : 'hombre'}`]));
+    // El sistema no informa el género de sus voces: se muestran todas.
+    addGroup(select, 'Del sistema (sin internet)', speechSynthesis.getVoices()
+      .filter((v) => v.lang.startsWith('es') && v.localService)
+      .map((v) => ['local:' + v.voiceURI, `${v.name} · ${v.lang}`]));
+    select.value = saved[id] || initial;
+    if (select.selectedIndex < 0) select.selectedIndex = 0;
+  }
+}
+speechSynthesis.addEventListener('voiceschanged', renderVoices);
+fetch('/voices')
+  .then((r) => (r.ok ? r.json() : []))
+  .then((v) => { edgeVoices = v; })
+  .catch(() => {})
+  .finally(renderVoices);
+
+// Nombres comunes. Los que sirven para ambos (Alex, Ariel, Dani, Cris, Sam…) se dejan fuera.
+const names = (list) => new Set(list.split(' '));
+const MALE = names('aaron abel abraham adan adolfo adrian agustin alan alberto aldo alejandro alexander alexis alfonso alfredo alonso alvaro andres angel anthony antonio armando arturo axel benjamin bernardo brandon brayan bruno bryan carlos cesar christian cristian cristobal cristopher daniel dario david diego dylan edgar eduardo edwin efrain elias eliseo emiliano emilio emmanuel enrique eric erick ernesto esteban ethan ezequiel fabian federico felipe felix fernando francisco gabriel gael genaro gerardo german gilberto gonzalo gregorio guillermo gustavo hector henry hernan horacio hugo humberto ian ignacio iker isaac isai ismael israel ivan jacob jaime james javier jeremy jesus joaquin joel john johnny jonathan jorge jose joshua josue juan julian julio kevin leo leonardo leonel lorenzo lucas luciano luis manuel marco marcos mario martin mateo matias mauricio maximiliano michael miguel misael moises nahum nelson nestor nicolas noel octavio omar orlando oscar pablo pascual patricio paul pedro peter rafael ramiro ramon raul rene ricardo richard roberto rodolfo rodrigo rogelio rolando roman ruben salvador samuel santiago saul saulo sebastian sergio tadeo thiago tomas ulises uriel valentin vicente victor william yahir');
+const FEMALE = names('abigail abril adela adriana agustina aide alejandra alexa alicia alison alma amalia amanda amelia america ana anabel andrea angela angelica antonella araceli aranza arely ashley aurora azucena barbara beatriz belen berenice blanca brenda camila carla carmen carolina catalina cecilia celeste cinthia citlali clara claudia constanza cristina cynthia daniela dayana deborah denisse diana dolores dulce edith elena elisa elizabeth eloisa elsa emilia emily emma erica erika esmeralda esperanza estefania esther estrella eva evelyn fabiola fatima fernanda flor florencia frida gabriela genesis gloria graciela gretel guadalupe hilda ingrid irene iris irma isabel isabella itzel ivonne jacqueline jazmin jennifer jessica jimena joana johana josefina julia julieta karen karina karla katherine kimberly laura leslie leticia lidia liliana lizbeth lorena lourdes lucero lucia luisa luna luz magdalena maite marcela margarita maria mariana maribel maricela marina marisol marlene martha martina mayra melanie melissa mercedes mia michelle milagros mireya miriam monica monserrat montserrat nadia nancy naomi natalia nayeli nicole noemi norma nuria olga olivia pamela paola patricia paula paulina perla pilar priscila raquel rebeca regina reyna rocio romina rosa rosario rosaura roxana ruby ruth sabrina salma samantha sandra sara sarai selena silvia sofia sonia stephanie susana tamara tania tatiana teresa valentina valeria vanessa veronica victoria violeta virginia viviana wendy ximena yadira yamileth yazmin yesenia yolanda yuliana zaira zoe');
+
+// 'male', 'female' o null si no se reconoce.
+function detectGender(name) {
+  // "María_José", "DanielGamer99" -> primera palabra, sin acentos ni números.
+  const spaced = name.normalize('NFKC').replace(/^@/, '').replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2');
+  const word = spaced.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[a-z]+/)?.[0] ?? '';
+  // En usuarios pegados ("carlosperez") se acepta el nombre inicial más largo, de 5 letras o más.
+  for (let size = word.length; size > 0 && (size === word.length || size >= 5); size--) {
+    const start = word.slice(0, size);
+    if (MALE.has(start)) return 'male';
+    if (FEMALE.has(start)) return 'female';
+  }
+  return null;
+}
+
+function voiceFor(gender) {
+  if (!$('detectGender').checked) return $('voice').value;
+  return $({ male: 'maleVoice', female: 'femaleVoice' }[gender] ?? 'neutralVoice').value;
+}
+
+const queue = [];
+let playing = false;
+let stopCurrent = () => {};
+
+function speakLocal(text, id) {
+  return new Promise((resolve) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = speechSynthesis.getVoices().find((v) => v.voiceURI === id) ?? null;
+    u.lang = u.voice?.lang ?? 'es-ES';
+    u.rate = Number($('rate').value);
+    u.pitch = 1 + Number($('pitch').value) / 100;
+    u.volume = Number($('volume').value);
+    u.onend = u.onerror = resolve;
+    stopCurrent = () => { speechSynthesis.cancel(); resolve(); };
+    speechSynthesis.speak(u);
+  });
+}
+
+// Efecto robot: modulación en anillo (timbre metálico) más un eco muy corto.
+let audioContext;
+function robotEffect(ctx, source) {
+  const carrier = ctx.createOscillator();
+  carrier.frequency.value = 55;
+  const ring = ctx.createGain();
+  ring.gain.value = 0; // la señal portadora controla el volumen
+  carrier.connect(ring.gain);
+  const out = ctx.createGain();
+  out.gain.value = 0.5; // evita que la suma sature
+  out.connect(ctx.destination);
+  const dry = ctx.createGain();
+  dry.gain.value = 0.3; // algo de voz original para que se entienda
+  const delay = ctx.createDelay();
+  delay.delayTime.value = 0.012;
+  const feedback = ctx.createGain();
+  feedback.gain.value = 0.55;
+  source.connect(ring);
+  source.connect(dry);
+  for (const node of [ring, dry]) {
+    node.connect(out);
+    node.connect(delay);
+  }
+  delay.connect(feedback).connect(delay);
+  delay.connect(out);
+  carrier.start();
+  return () => {
+    carrier.stop();
+    for (const node of [source, ring, dry, delay, feedback, out]) node.disconnect();
+  };
+}
+
+async function speakEdge(text, voice, robot) {
+  const abort = new AbortController();
+  stopCurrent = () => abort.abort();
+  const res = await fetch('/tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, voice, rate: Number($('rate').value), pitch: Number($('pitch').value) }),
+    signal: abort.signal,
+  });
+  if (!res.ok) throw new Error((await res.json()).error);
+  const url = URL.createObjectURL(await res.blob());
+  if (abort.signal.aborted) return;
+  const audio = new Audio(url);
+  audio.volume = Number($('volume').value);
+  let removeEffect = () => {};
+  if (robot) {
+    audioContext ??= new AudioContext();
+    audioContext.resume();
+    removeEffect = robotEffect(audioContext, audioContext.createMediaElementSource(audio));
+  }
+  try {
+    await new Promise((resolve, reject) => {
+      audio.onended = resolve;
+      audio.onerror = () => reject(new Error('No se pudo reproducir el audio'));
+      stopCurrent = () => { audio.pause(); resolve(); };
+      audio.play().catch(reject);
+    });
+  } finally {
+    removeEffect();
+    URL.revokeObjectURL(url);
+  }
+}
+
+const report = (message) => post('/log', { message }).catch(() => {});
+
+// Si una voz se cuelga, se corta para que la cola no se quede trabada.
+function withTimeout(promise, text) {
+  const ms = 15000 + (text.length * 150) / Number($('rate').value);
+  let timer;
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      stopCurrent();
+      reject(new Error('La voz no respondió, se saltó el mensaje'));
+    }, ms);
+  });
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+
+async function play() {
+  if (playing) return;
+  playing = true;
+  while (queue.length) {
+    const { text, gender } = queue.shift();
+    const [kind, ...rest] = voiceFor(gender).split(':');
+    try {
+      const id = rest.join(':');
+      await withTimeout(kind === 'local' ? speakLocal(text, id) : speakEdge(text, id, kind === 'robot'), text);
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        log('⚠️ ' + err.message, true);
+        report(`${kind}: ${err.name} ${err.message}`);
+      }
+    }
+  }
+  playing = false;
+}
+
+function enqueue(text, gender = null) {
+  queue.push({ text, gender });
+  // Si el chat va más rápido que la voz, se descartan los más antiguos.
+  while (queue.length > Math.max(1, Number($('maxQueue').value))) queue.shift();
+  play();
+}
+
+// Chat de todas las plataformas: lo más nuevo abajo.
+function log(text, skipped, platform) {
+  const list = $('log');
+  // Solo se baja solo si ya estabas al final, para poder releer mensajes anteriores.
+  const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+  const li = document.createElement('li');
+  if (platform) {
+    const icon = document.createElement('span');
+    icon.className = 'icon ' + platform;
+    icon.setAttribute('role', 'img');
+    icon.setAttribute('aria-label', ({ youtube: 'YouTube', twitch: 'Twitch' })[platform] ?? 'TikTok');
+    li.append(icon);
+  }
+  li.append(text);
+  if (skipped) li.className = 'skipped';
+  list.append(li);
+  while (list.children.length > 200) list.firstChild.remove();
+  if (atBottom) list.scrollTop = list.scrollHeight;
+}
+
+const clean = (s) => s
+  .replace(/https?:\/\/\S+|www\.\S+/gi, '')
+  .replace(/\[\w+\]|\p{Extended_Pictographic}|[\u200d\ufe0f]/gu, '')
+  .replace(/(.)\1{3,}/gu, '$1$1$1')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+// Solo el primer nombre: "Ana Pérez López" o "ana_perez" -> "Ana" / "ana".
+const firstName = (s) => clean(s.normalize('NFKC').replace(/^@/, '').replace(/[_.\-|]+/g, ' ')).split(' ')[0].slice(0, 30);
+
+const allowed = (c) => {
+  if (c.platform === 'youtube') return $('ytAudience').value === 'all' || c.member || c.moderator;
+  if (c.platform === 'twitch') return $('twAudience').value === 'all' || c.member || c.moderator;
+  return $('audience').value === 'all' || c.follower;
+};
+
+const blockedWords = () => $('blocked').value.toLowerCase().split(',').map((w) => w.trim()).filter(Boolean);
+// La ventana del chat también oculta estas palabras.
+const shareBlocked = () => post('/blocked', { words: blockedWords() });
+$('blocked').addEventListener('change', shareBlocked);
+
+function onComment(c) {
+  const blocked = blockedWords();
+  const text = clean(c.text).slice(0, Number($('maxLength').value));
+  const read =
+    text &&
+    allowed(c) &&
+    !blocked.some((w) => `${c.name} ${text}`.toLowerCase().includes(w));
+  const mark = c.follower || c.member ? '★ ' : '';
+  log(`${mark}${c.name}: ${c.text}`, !read, c.platform);
+  if (!read) return;
+  const name = firstName(c.name);
+  enqueue($('sayName').checked && name ? `${name} dice: ${text}` : text, detectGender(c.name));
+}
+
+const post = async (url, body, statusId = 'status') => {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body ?? {}),
+  });
+  if (!res.ok) $(statusId).textContent = (await res.json()).error;
+  return res.ok;
+};
+
+// Usuarios de TikTok y directos de YouTube que se recuerdan en este navegador.
+saved.users ??= saved.username ? [saved.username.replace(/^@/, '')] : [];
+saved.lives ??= [];
+const store = () => localStorage.setItem('tts', JSON.stringify(saved));
+
+function renderChips(id, items, label, onUse, onForget) {
+  $(id).replaceChildren(...items.map((item) => {
+    const li = document.createElement('li');
+    const use = document.createElement('button');
+    use.type = 'button';
+    use.className = 'use';
+    use.textContent = label(item);
+    use.onclick = () => onUse(item);
+    const forget = document.createElement('button');
+    forget.type = 'button';
+    forget.className = 'forget';
+    forget.textContent = '✕';
+    forget.setAttribute('aria-label', 'Borrar ' + label(item));
+    forget.onclick = () => onForget(item);
+    li.append(use, forget);
+    return li;
+  }));
+}
+const renderUsers = () => renderChips('users', saved.users, (user) => '@' + user,
+  (user) => { $('username').value = user; $('form').requestSubmit(); },
+  (user) => {
+    saved.users = saved.users.filter((u) => u !== user);
+    if ($('username').value.replace(/^@/, '') === user) $('username').value = '';
+    save();
+    renderUsers();
+  });
+renderUsers();
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  save();
+  const user = $('username').value.trim().replace(/^@/, '');
+  if (!(await post('/connect', { username: user }))) return;
+  if (!saved.users.some((u) => u.toLowerCase() === user.toLowerCase())) saved.users.push(user);
+  store();
+  renderUsers();
+});
+$('disconnect').onclick = () => { queue.length = 0; stopCurrent(); post('/disconnect'); };
+$('test').onclick = () => {
+  if (!$('detectGender').checked) return enqueue('Hola, así se van a escuchar los comentarios de tu directo.');
+  enqueue('Esta es la voz de hombre.', 'male');
+  enqueue('Esta es la voz de mujer.', 'female');
+  enqueue('Esta es la voz neutral.');
+};
+$('skip').onclick = () => stopCurrent();
+$('clear').onclick = () => { queue.length = 0; stopCurrent(); };
+
+// Un renglón por cada directo de YouTube; el servidor recuerda los conectados.
+const ytRow = (id) => document.querySelector(`.yt-row[data-id="${id}"]`);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+function remember(id, url) {
+  const live = saved.lives.find((l) => l.id === id);
+  if (live) live.url = url;
+  else saved.lives.push({ id, url });
+  store();
+}
+function forgetLive(id) {
+  saved.lives = saved.lives.filter((l) => l.id !== id);
+  store();
+}
+
+function addRow(id = newId(), url = '') {
+  const row = document.createElement('div');
+  row.className = 'yt-row';
+  row.dataset.id = id;
+  row.innerHTML = `
+    <form class="row">
+      <input placeholder="URL del directo" autocomplete="off" required>
+      <button class="connect">Conectar</button>
+      <button type="button" class="stop">Parar</button>
+      <button type="button" class="remove" title="Quitar" aria-label="Quitar">✕</button>
+    </form>
+    <p id="ytStatus${id}">Desconectado</p>`;
+  const input = row.querySelector('input');
+  input.value = url;
+  if (url) remember(id, url);
+  input.addEventListener('input', () => {
+    const value = input.value.trim();
+    if (value) remember(id, value);
+    else forgetLive(id);
+  });
+  row.querySelector('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    post('/youtube/connect', { id, url: input.value }, 'ytStatus' + id);
+  });
+  row.querySelector('.stop').onclick = () => post('/youtube/disconnect', { id }, 'ytStatus' + id);
+  row.querySelector('.remove').onclick = () => { row.remove(); forgetLive(id); post('/youtube/remove', { id }); };
+  $('ytList').append(row);
+  return row;
+}
+
+for (const { id, url } of saved.lives) addRow(id, url);
+
+// Canales: se guardan, y sus directos activos se agregan y conectan solos.
+saved.channels ??= [];
+const channelName = (c) => c.replace(/^.*youtube\.com\//, '').replace(/\/.*$/, (rest) => (c.includes('/channel/') || c.includes('/c/') ? rest : ''));
+const renderChannels = () => renderChips('channels', saved.channels, channelName, searchChannel, (channel) => {
+  saved.channels = saved.channels.filter((c) => c !== channel);
+  store();
+  renderChannels();
+});
+
+async function searchChannel(channel) {
+  $('channelStatus').textContent = `Buscando lives en ${channelName(channel)}…`;
+  const res = await fetch('/youtube/find', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ channel }),
+  });
+  if (!res.ok) {
+    $('channelStatus').textContent = res.status === 404 ? 'Reinicia el servidor: Ctrl+C y npm start' : (await res.json()).error;
+    return;
+  }
+  const { lives } = await res.json();
+  if (!saved.channels.includes(channel)) saved.channels.push(channel);
+  // Se quitan los directos de este canal que ya terminaron.
+  for (const old of saved.lives.filter((l) => l.channel === channel && !lives.some((id) => l.url.includes(id)))) {
+    ytRow(old.id)?.querySelector('.remove').click();
+  }
+  for (const videoId of lives) {
+    const known = saved.lives.find((l) => l.url.includes(videoId));
+    const row = (known && ytRow(known.id)) || addRow(newId(), 'https://www.youtube.com/watch?v=' + videoId);
+    saved.lives.find((l) => l.id === row.dataset.id).channel = channel;
+    if (row.querySelector('p').dataset.state !== 'on') row.querySelector('form').requestSubmit();
+  }
+  store();
+  renderChannels();
+  $('channelStatus').textContent = lives.length
+    ? `${channelName(channel)}: ${lives.length} en vivo`
+    : `${channelName(channel)} no tiene directos públicos ahora`;
+}
+renderChannels();
+
+$('channelForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  searchChannel($('channel').value.trim().replace(/\/+$/, ''));
+  $('channel').value = '';
+});
+$('findAll').onclick = async () => {
+  for (const channel of [...saved.channels]) await searchChannel(channel);
+};
+
+// Twitch: un canal, con los anteriores guardados.
+saved.twitch_channels ??= [];
+const renderTwitch = () => renderChips('twChannels', saved.twitch_channels, (c) => c,
+  (channel) => { $('twitch').value = channel; $('twForm').requestSubmit(); },
+  (channel) => {
+    saved.twitch_channels = saved.twitch_channels.filter((c) => c !== channel);
+    if ($('twitch').value === channel) $('twitch').value = '';
+    save();
+    renderTwitch();
+  });
+renderTwitch();
+$('twForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const channel = $('twitch').value.trim().replace(/^@|\/+$/g, '').replace(/^.*twitch\.tv\//, '').toLowerCase();
+  $('twitch').value = channel;
+  save();
+  if (!(await post('/twitch/connect', { channel }, 'twStatus'))) return;
+  if (!saved.twitch_channels.includes(channel)) saved.twitch_channels.push(channel);
+  store();
+  renderTwitch();
+});
+$('twDisconnect').onclick = () => post('/twitch/disconnect', {}, 'twStatus');
+
+$('ytAdd').onclick = () => addRow().querySelector('input').focus();
+$('ytAll').onclick = () => document.querySelectorAll('.yt-row form').forEach((form) => form.requestSubmit());
+$('ytStopAll').onclick = () => document.querySelectorAll('.yt-row .stop').forEach((button) => button.click());
+
+// Vacía este panel, la ventana del chat y la fuente web.
+$('clearChat').onclick = () => {
+  $('log').replaceChildren();
+  post('/chat/clear');
+};
+$('popout').onclick = () => window.open('/chat', 'chat', 'width=420,height=700');
+$('overlayUrl').value = location.origin + '/chat?overlay=1';
+$('copyUrl').onclick = () => navigator.clipboard.writeText($('overlayUrl').value);
+
+const events = new EventSource('/events');
+function showStatus(id, { state, message }) {
+  $(id).textContent = message;
+  $(id).dataset.state = state;
+}
+events.addEventListener('status', (e) => showStatus('status', JSON.parse(e.data)));
+events.addEventListener('tw-status', (e) => showStatus('twStatus', JSON.parse(e.data)));
+events.addEventListener('yt-status', (e) => {
+  const data = JSON.parse(e.data);
+  // Un servidor sin reiniciar manda los antiguos campos fijos, sin id.
+  if (!data.id) return showStatus('status', { state: 'off', message: 'Reinicia el servidor: Ctrl+C y npm start' });
+  if (!ytRow(data.id)) addRow(data.id, data.url);
+  showStatus('ytStatus' + data.id, data);
+});
+events.addEventListener('yt-remove', (e) => {
+  const { id } = JSON.parse(e.data);
+  ytRow(id)?.remove();
+  forgetLive(id);
+});
+events.addEventListener('comment', (e) => onComment(JSON.parse(e.data)));
+events.onopen = shareBlocked;
+events.onerror = () => { $('status').textContent = 'Sin conexión con el servidor local'; };
+</script>
+</body>
+</html>

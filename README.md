@@ -1,0 +1,28 @@
+# Vocero
+
+TTS para lives de TikTok, YouTube y Twitch.
+
+Lee en voz alta los comentarios de tu directo. Corre en tu equipo.
+
+## Uso
+1. Instala Node.js 20 o superior y descarga el proyecto (botón **Code → Download ZIP**, y descomprímelo).
+2. Mac: abre `iniciar.command`. Windows: abre `iniciar.bat`. (O `npm install && npm start`.)
+3. En http://localhost:3000 elige voz, pulsa **Probar voz**, empieza tu live, escribe tu usuario y **Conectar**.
+4. Deja la pestaña abierta: el audio sale de ahí. En TikTok LIVE Studio activa la captura del audio del escritorio.
+
+## Chat en pantalla
+- **Abrir en ventana** en el panel, o http://localhost:3000/chat.
+- Fuente web para OBS / TikTok LIVE Studio: http://localhost:3000/chat?overlay=1 (fondo transparente).
+  Opciones: `&size=24` (tamaño de letra) y `&hide=30` (segundos que dura cada mensaje).
+
+## Notas
+- Twitch: escribe tu canal y pulsa **Conectar**. No necesita clave. El filtro disponible es suscriptores y moderadores.
+- **Detectar género** elige voz de hombre, mujer o neutral según el nombre. Es una suposición y no es 100% precisa.
+- YouTube: escribe tu canal y pulsa **Buscar lives** para agregar sus directos activos. Para directos ocultos, pulsa **+ Agregar live** y pega la URL de cada directo (los que quieras). Usa `youtubei.js` (no oficial, sin clave).
+  YouTube no indica quién está suscrito, así que el filtro es "miembros y moderadores".
+- Las voces "neuronales" son las de Microsoft Edge: gratis, pero el texto se envía a Microsoft y el servicio no es oficial.
+- Las voces "del sistema" funcionan sin internet.
+- La lectura del chat usa `tiktok-live-connector` (no oficial), que depende del servidor de firmas de Euler Stream.
+  Si al conectar aparece un error de límite, crea una clave gratuita en eulerstream.com y arranca con `EULER_API_KEY=tu_clave npm start`.
+- Si deja de leer, revisa `tts.log`: guarda conexiones, cortes y errores (no los comentarios).
+- ★ en el registro = seguidor. Los comentarios en gris no se leyeron.

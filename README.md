@@ -39,5 +39,12 @@ Cuando sale una versión nueva, la app lo avisa: **Actualizar** descarga el inst
 - Si deja de leer, revisa `tts.log`: guarda conexiones, cortes y errores (no los comentarios).
 - ★ en el registro = seguidor. Los comentarios en gris no se leyeron.
 
+## About (English)
+Vocero is a free, open source desktop app for Windows and macOS that reads TikTok, YouTube and Twitch live chat aloud, with a chat overlay for OBS.
+
+## Privacidad y firma de código
+- [Política de privacidad / Privacy policy](PRIVACY.md)
+- [Code signing policy](CODE_SIGNING.md)
+
 ## Licencia
 [MIT](LICENSE).

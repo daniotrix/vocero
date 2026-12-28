@@ -1,0 +1,66 @@
+name: Release
+
+# Cada cambio de la app que llegue a main genera una versión nueva. Los cambios solo de texto no.
+on:
+  push:
+    branches: [main]
+    paths:
+      - server.js
+      - youtube.js
+      - twitch.js
+      - public/**
+      - electron/**
+      - build/**
+      - package.json
+      - package-lock.json
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            flag: --mac
+          - os: windows-latest
+            flag: --win
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # La versión sale de package.json (mayor.menor) más el número de ejecución.
+      - shell: bash
+        run: npm version "$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')").${{ github.run_number }}" --no-git-tag-version
+      - run: npx electron-builder ${{ matrix.flag }} --publish never
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-${{ matrix.os }}
+          path: |
+            dist/*.dmg
+            dist/*.exe
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')").${{ github.run_number }}"
+          gh release create "v$version" dist/* --target "$GITHUB_SHA" --title "Vocero $version" --generate-notes --notes "Descarga **Vocero-mac-arm64.dmg** (Mac con chip Apple), **Vocero-mac-x64.dmg** (Mac con Intel) o **Vocero-windows.exe**. La app no está firmada, así que el sistema avisa la primera vez: en Mac, Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente; en Windows, Más información → Ejecutar de todas formas."

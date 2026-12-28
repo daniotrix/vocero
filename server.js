@@ -13,7 +13,8 @@ RoomIdRouteConfig.skipFetchRoomIdFromEulerRoute = !process.env.EULER_API_KEY;
 
 const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 
-const LOG_FILE = new URL('./tts.log', import.meta.url);
+// La app de escritorio lo pone en su carpeta de datos: la del programa es de solo lectura.
+const LOG_FILE = process.env.VOCERO_LOG || new URL('./tts.log', import.meta.url);
 
 function log(...args) {
   const line = `${new Date().toLocaleString('sv')} ${format(...args)}`;
@@ -243,7 +244,7 @@ function json(res, code, data) {
   res.end(JSON.stringify(data));
 }
 
-const server = createServer(async (req, res) => {
+export const server = createServer(async (req, res) => {
   // Solo se atienden peticiones del propio panel local.
   const origin = req.headers.origin;
   if (!HOSTS.has(req.headers.host) || (origin && !HOSTS.has(origin.replace(/^http:\/\//, '')))) {

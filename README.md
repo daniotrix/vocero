@@ -6,9 +6,19 @@ Lee en voz alta los comentarios de tu directo. Corre en tu equipo.
 
 ## Uso
 1. Instala Node.js 20 o superior y descarga el proyecto (botón **Code → Download ZIP**, y descomprímelo).
-2. Mac: abre `iniciar.command`. Windows: abre `iniciar.bat`. (O `npm install && npm start`.)
+2. Mac: abre `iniciar.command`. Windows: abre `iniciar.bat`. (O `npm install --omit=dev && npm start`.)
 3. En http://localhost:3000 elige voz, pulsa **Probar voz**, empieza tu live, escribe tu usuario y **Conectar**.
 4. Deja la pestaña abierta: el audio sale de ahí. En TikTok LIVE Studio activa la captura del audio del escritorio.
+
+## App de escritorio
+Descárgala en [Releases](https://github.com/daniotrix/vocero/releases/latest).
+
+No necesita Node.js. Al abrirla se muestra el panel en su propia ventana; al cerrarla se deja de leer.
+- La app no está firmada con un certificado de pago, así que el sistema avisa la primera vez.
+  Mac: Ajustes del Sistema → Privacidad y seguridad → **Abrir igualmente**. Windows: **Más información → Ejecutar de todas formas**.
+- Guarda sus canales aparte de los del navegador, y `tts.log` queda en la carpeta de datos de la app.
+- Usa el puerto 3000: no la abras a la vez que `npm start`.
+- Para generarla: `npm install && npm run dist` (queda en `dist/`). `npm run app` la abre sin empaquetar.
 
 ## Chat en pantalla
 - **Abrir en ventana** en el panel, o http://localhost:3000/chat.

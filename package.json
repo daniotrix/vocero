@@ -1,9 +1,11 @@
 {
   "name": "vocero",
   "version": "1.0.0",
-  "description": "",
+  "description": "TTS para lives de TikTok, YouTube y Twitch",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "app": "electron .",
+    "dist": "electron-builder --mac --win --publish never"
   },
   "keywords": [],
   "author": "",
@@ -17,5 +19,48 @@
   "type": "module",
   "engines": {
     "node": ">=20"
+  },
+  "main": "electron/main.js",
+  "build": {
+    "appId": "io.github.daniotrix.vocero",
+    "productName": "Vocero",
+    "files": [
+      "server.js",
+      "youtube.js",
+      "twitch.js",
+      "public/**",
+      "electron/**",
+      "package.json"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "Vocero-mac-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Vocero-windows.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
   }
 }

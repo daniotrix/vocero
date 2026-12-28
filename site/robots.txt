@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://vocero-tts.pages.dev/sitemap.xml

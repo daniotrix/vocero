@@ -23,6 +23,8 @@ function guard(contents) {
 
 async function start() {
   process.env.VOCERO_LOG = join(app.getPath('userData'), 'tts.log');
+  // Con la versión puesta, el servidor avisa al panel cuando hay una más nueva.
+  process.env.VOCERO_VERSION = app.getVersion();
   const { server } = await import('../server.js');
   await new Promise((resolve, reject) => {
     server.once('error', reject);

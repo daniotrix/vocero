@@ -6,6 +6,7 @@ import { TikTokLiveConnection, WebcastEvent, ControlEvent, UserOfflineError, Roo
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { createYoutube, parseYoutubeUrl, parseChannel, findLives } from './youtube.js';
 import { createTwitch, parseTwitchChannel } from './twitch.js';
+import { findUpdate } from './updates.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 // El respaldo de Euler para buscar la sala es de pago: sin plan solo añade errores.
@@ -274,6 +275,14 @@ export const server = createServer(async (req, res) => {
       log(`${who}: abierto`);
       req.on('close', () => { clients.delete(res); log(`${who}: cerrado`); });
       return;
+    }
+    if (route === 'GET /update') {
+      // Solo la app de escritorio tiene versión; con npm start no se avisa.
+      const update = await findUpdate(process.env.VOCERO_VERSION).catch((err) => {
+        log('No se pudo buscar actualizaciones:', err?.message ?? err);
+        return null;
+      });
+      return json(res, 200, update ?? {});
     }
     if (route === 'GET /voices') return json(res, 200, await listVoices());
 

@@ -87,6 +87,11 @@
   .tw { border-top: 3px solid var(--purple); }
   .voz { border: 1px solid transparent; border-top-width: 3px; background: linear-gradient(var(--card), var(--card)) padding-box, var(--mix) border-box; }
   .tw .connect { background: var(--purple); border-color: var(--purple); color: #fff; }
+  #update { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: 1rem; padding: .7rem 1rem; border-radius: 1rem;
+    border: 1px solid transparent; background: linear-gradient(var(--card), var(--card)) padding-box, var(--mix) border-box; }
+  #update[hidden] { display: none; }
+  #update p { flex: 1 1 20rem; margin: 0; }
+  #updateNow { background: linear-gradient(90deg, var(--purple), var(--pink)); border: 0; color: #fff; }
 </style>
 </head>
 <body>
@@ -97,6 +102,12 @@
     <p>Tu chat de TikTok, YouTube y Twitch, en voz alta</p>
   </div>
 </header>
+<div id="update" role="status" hidden>
+  <p><b>Hay una versión nueva de Vocero (<span id="updateVersion"></span>).</b>
+  Recomendamos actualizar para tener los últimos cambios. Descarga el instalador, cierra Vocero y ábrelo.</p>
+  <button type="button" id="updateNow">Actualizar (recomendado)</button>
+  <button type="button" id="updateSkip">Saltar esta versión</button>
+</div>
 
 <main>
 <div>
@@ -696,6 +707,21 @@ events.addEventListener('yt-remove', (e) => {
 events.addEventListener('comment', (e) => onComment(JSON.parse(e.data)));
 events.onopen = shareBlocked;
 events.onerror = () => { $('status').textContent = 'Sin conexión con el servidor local'; };
+
+// Aviso de versión nueva (solo en la app de escritorio). No tapa nada para no cortar un live.
+async function checkUpdate() {
+  const update = await fetch('/update').then((r) => r.json()).catch(() => ({}));
+  if (!update.version || update.version === localStorage.getItem('ttsSkipVersion')) return;
+  $('updateVersion').textContent = update.version;
+  $('updateNow').onclick = () => window.open(update.download, '_blank');
+  $('updateSkip').onclick = () => {
+    localStorage.setItem('ttsSkipVersion', update.version);
+    $('update').hidden = true;
+  };
+  $('update').hidden = false;
+}
+checkUpdate();
+setInterval(checkUpdate, 6 * 60 * 60 * 1000);
 </script>
 </body>
 </html>

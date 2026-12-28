@@ -20,6 +20,8 @@ No necesita Node.js. Al abrirla se muestra el panel en su propia ventana; al cer
 - Usa el puerto 3000: no la abras a la vez que `npm start`.
 - Para generarla: `npm install && npm run dist` (queda en `dist/`). `npm run app` la abre sin empaquetar.
 
+Cuando sale una versión nueva, la app lo avisa: **Actualizar** descarga el instalador y **Saltar esta versión** oculta el aviso hasta la siguiente.
+
 ## Chat en pantalla
 - **Abrir en ventana** en el panel, o http://localhost:3000/chat.
 - Fuente web para OBS / TikTok LIVE Studio: http://localhost:3000/chat?overlay=1 (fondo transparente).

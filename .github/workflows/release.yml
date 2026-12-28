@@ -8,6 +8,7 @@ on:
       - server.js
       - youtube.js
       - twitch.js
+      - updates.js
       - public/**
       - electron/**
       - build/**

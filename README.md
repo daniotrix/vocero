@@ -38,3 +38,6 @@ Cuando sale una versión nueva, la app lo avisa: **Actualizar** descarga el inst
   Si al conectar aparece un error de límite, crea una clave gratuita en eulerstream.com y arranca con `EULER_API_KEY=tu_clave npm start`.
 - Si deja de leer, revisa `tts.log`: guarda conexiones, cortes y errores (no los comentarios).
 - ★ en el registro = seguidor. Los comentarios en gris no se leyeron.
+
+## Licencia
+[MIT](LICENSE).

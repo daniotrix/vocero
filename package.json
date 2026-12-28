@@ -9,7 +9,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "dependencies": {
     "msedge-tts": "^2.1.1",
     "tiktok-live-connector": "^2.6.0",

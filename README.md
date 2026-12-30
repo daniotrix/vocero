@@ -22,7 +22,29 @@ No necesita Node.js. Al abrirla se muestra el panel en su propia ventana; al cer
 
 Cuando sale una versión nueva, la app lo avisa: **Actualizar** descarga el instalador y **Saltar esta versión** oculta el aviso hasta la siguiente.
 
-Los comentarios en japonés, chino, coreano, hindi y otras escrituras se leen con una voz de ese idioma (sin traducir).
+## Idiomas compatibles
+Vocero elige la voz según la escritura del comentario y lo lee en ese idioma, sin traducir.
+
+| Idioma | Escritura |
+|---|---|
+| Español (y otros idiomas en alfabeto latino, con la voz en español que elijas) | Latina |
+| Japonés | Kana |
+| Chino (mandarín) | Han |
+| Coreano | Hangul |
+| Hindi | Devanagari |
+| Bengalí | Bengalí |
+| Tamil | Tamil |
+| Telugu | Telugu |
+| Guyaratí | Guyaratí |
+| Canarés | Canarés |
+| Malayalam | Malayalam |
+| Ruso | Cirílica |
+| Árabe | Árabe |
+| Hebreo | Hebrea |
+| Tailandés y griego (inestables: a veces el mensaje se salta) | Tailandesa y griega |
+
+- Un idioma que comparta escritura con otro se lee con esa voz (por ejemplo, ucraniano con la rusa o maratí con la hindi).
+- Los idiomas distintos del español requieren internet, salvo que elijas una voz del sistema y tengas instalada una de ese idioma.
 
 ## Chat en pantalla
 - **Abrir en ventana** en el panel, o http://localhost:3000/chat.

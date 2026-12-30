@@ -313,6 +313,7 @@ function voiceFor(gender) {
 }
 
 const queue = [];
+let skips = 0; // para que Saltar descarte el mensaje entero, no solo su primera parte
 let playing = false;
 let stopCurrent = () => {};
 
@@ -395,6 +396,37 @@ async function speakEdge(text, voice, robot) {
   }
 }
 
+// Las voces en español no pronuncian otras escrituras: devuelven audio vacío.
+// Para esos textos se usa una voz del idioma que corresponde.
+const SCRIPTS = [
+  [/[\p{Script=Hiragana}\p{Script=Katakana}]/u, 'ja', 'ja-JP-NanamiNeural'],
+  [/\p{Script=Han}/u, 'zh', 'zh-CN-XiaoxiaoNeural'],
+  [/\p{Script=Hangul}/u, 'ko', 'ko-KR-SunHiNeural'],
+  [/\p{Script=Devanagari}/u, 'hi', 'hi-IN-SwaraNeural'],
+  [/\p{Script=Bengali}/u, 'bn', 'bn-IN-TanishaaNeural'],
+  [/\p{Script=Tamil}/u, 'ta', 'ta-IN-PallaviNeural'],
+  [/\p{Script=Telugu}/u, 'te', 'te-IN-ShrutiNeural'],
+  [/\p{Script=Gujarati}/u, 'gu', 'gu-IN-DhwaniNeural'],
+  [/\p{Script=Kannada}/u, 'kn', 'kn-IN-SapnaNeural'],
+  [/\p{Script=Malayalam}/u, 'ml', 'ml-IN-SobhanaNeural'],
+  [/\p{Script=Cyrillic}/u, 'ru', 'ru-RU-SvetlanaNeural'],
+  [/\p{Script=Arabic}/u, 'ar', 'ar-SA-ZariyahNeural'],
+  [/\p{Script=Thai}/u, 'th', 'th-TH-PremwadeeNeural'],
+  [/\p{Script=Greek}/u, 'el', 'el-GR-AthinaNeural'],
+  [/\p{Script=Hebrew}/u, 'he', 'he-IL-HilaNeural'],
+];
+
+// null si el texto es sobre todo latino; así un símbolo suelto no cambia la voz.
+function foreign(text) {
+  const letters = text.normalize('NFKC').match(/\p{L}/gu) ?? [];
+  const other = letters.filter((c) => !/\p{Script=Latin}/u.test(c));
+  if (!other.length || other.length * 2 <= letters.length - other.length) return null;
+  const joined = other.join('');
+  // El japonés mezcla kana con caracteres chinos: con un kana basta.
+  const found = SCRIPTS.find(([re]) => re.test(joined));
+  return found ? { lang: found[1], voice: found[2] } : null;
+}
+
 const report = (message) => post('/log', { message }).catch(() => {});
 
 // Si una voz se cuelga, se corta para que la cola no se quede trabada.
@@ -414,11 +446,20 @@ async function play() {
   if (playing) return;
   playing = true;
   while (queue.length) {
-    const { text, gender } = queue.shift();
+    const { parts, gender } = queue.shift();
     const [kind, ...rest] = voiceFor(gender).split(':');
+    const before = skips;
     try {
-      const id = rest.join(':');
-      await withTimeout(kind === 'local' ? speakLocal(text, id) : speakEdge(text, id, kind === 'robot'), text);
+      for (const { text, other } of parts) {
+        if (skips !== before) break;
+        let id = rest.join(':');
+        if (other && kind === 'local') {
+          // Quien elige voz del sistema no envía texto fuera: se busca una local de ese idioma.
+          id = speechSynthesis.getVoices().find((v) => v.localService && v.lang.startsWith(other.lang))?.voiceURI;
+          if (!id) throw new Error('No hay una voz del sistema para ese idioma; elige una voz neuronal');
+        } else if (other) id = other.voice;
+        await withTimeout(kind === 'local' ? speakLocal(text, id) : speakEdge(text, id, kind === 'robot'), text);
+      }
     } catch (err) {
       if (err.name !== 'AbortError') {
         log('⚠️ ' + err.message, true);
@@ -429,8 +470,9 @@ async function play() {
   playing = false;
 }
 
-function enqueue(text, gender = null) {
-  queue.push({ text, gender });
+function enqueue(message, gender = null) {
+  const parts = typeof message === 'string' ? [{ text: message }] : message;
+  queue.push({ parts, gender });
   // Si el chat va más rápido que la voz, se descartan los más antiguos.
   while (queue.length > Math.max(1, Number($('maxQueue').value))) queue.shift();
   play();
@@ -477,6 +519,16 @@ const blockedWords = () => $('blocked').value.toLowerCase().split(',').map((w) =
 const shareBlocked = () => post('/blocked', { words: blockedWords() });
 $('blocked').addEventListener('change', shareBlocked);
 
+// El nombre y el comentario se leen juntos, salvo que alguno necesite otra voz.
+function spoken(name, text) {
+  const other = foreign(text);
+  const otherName = name && foreign(name);
+  if (!other && !otherName) return name ? `${name} dice: ${text}` : text;
+  const parts = [{ text, other }];
+  if (name) parts.unshift(otherName ? { text: name, other: otherName } : { text: `${name} dice:` });
+  return parts;
+}
+
 function onComment(c) {
   const blocked = blockedWords();
   const text = clean(c.text).slice(0, Number($('maxLength').value));
@@ -488,7 +540,7 @@ function onComment(c) {
   log(`${mark}${c.name}: ${c.text}`, !read, c.platform);
   if (!read) return;
   const name = firstName(c.name);
-  enqueue($('sayName').checked && name ? `${name} dice: ${text}` : text, detectGender(c.name));
+  enqueue(spoken($('sayName').checked ? name : '', text), detectGender(c.name));
 }
 
 const post = async (url, body, statusId = 'status') => {
@@ -543,15 +595,15 @@ $('form').addEventListener('submit', async (e) => {
   store();
   renderUsers();
 });
-$('disconnect').onclick = () => { queue.length = 0; stopCurrent(); post('/disconnect'); };
+$('disconnect').onclick = () => { queue.length = 0; skips++; stopCurrent(); post('/disconnect'); };
 $('test').onclick = () => {
   if (!$('detectGender').checked) return enqueue('Hola, así se van a escuchar los comentarios de tu directo.');
   enqueue('Esta es la voz de hombre.', 'male');
   enqueue('Esta es la voz de mujer.', 'female');
   enqueue('Esta es la voz neutral.');
 };
-$('skip').onclick = () => stopCurrent();
-$('clear').onclick = () => { queue.length = 0; stopCurrent(); };
+$('skip').onclick = () => { skips++; stopCurrent(); };
+$('clear').onclick = () => { queue.length = 0; skips++; stopCurrent(); };
 
 // Un renglón por cada directo de YouTube; el servidor recuerda los conectados.
 const ytRow = (id) => document.querySelector(`.yt-row[data-id="${id}"]`);

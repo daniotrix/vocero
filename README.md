@@ -22,6 +22,8 @@ No necesita Node.js. Al abrirla se muestra el panel en su propia ventana; al cer
 
 Cuando sale una versión nueva, la app lo avisa: **Actualizar** descarga el instalador y **Saltar esta versión** oculta el aviso hasta la siguiente.
 
+Los comentarios en japonés, chino, coreano, hindi y otras escrituras se leen con una voz de ese idioma (sin traducir).
+
 ## Chat en pantalla
 - **Abrir en ventana** en el panel, o http://localhost:3000/chat.
 - Fuente web para OBS / TikTok LIVE Studio: http://localhost:3000/chat?overlay=1 (fondo transparente).

@@ -203,10 +203,17 @@ const twitch = createTwitch({
   },
 });
 
+let edgeVoices = null;
+async function allVoices() {
+  edgeVoices ??= await new MsEdgeTTS().getVoices();
+  return edgeVoices;
+}
+
+// El panel solo ofrece las voces en español; las demás se usan para comentarios en otras escrituras.
 let voices = null;
 async function listVoices() {
   if (!voices) {
-    const all = await new MsEdgeTTS().getVoices();
+    const all = await allVoices();
     voices = all
       .filter((v) => v.Locale.startsWith('es-'))
       .map((v) => ({ id: v.ShortName, locale: v.Locale, gender: v.Gender }))
@@ -365,7 +372,7 @@ export const server = createServer(async (req, res) => {
     }
     if (route === 'POST /tts') {
       const { text, voice, rate, pitch } = await readJson(req);
-      if (!text || !(await listVoices()).some((v) => v.id === voice)) {
+      if (!text || !(await allVoices()).some((v) => v.ShortName === voice)) {
         return json(res, 400, { error: 'Texto o voz no válidos' });
       }
       const audio = await synthesize(String(text).slice(0, 400), voice, Number(rate) || 1, Math.max(-50, Math.min(100, Math.round(Number(pitch) || 0))));

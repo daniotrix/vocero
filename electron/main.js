@@ -1,9 +1,11 @@
 // La app de escritorio: arranca el mismo servidor local y muestra el panel en una ventana.
 import { app, BrowserWindow, session, shell } from 'electron';
 import { join } from 'node:path';
+import '../public/i18n.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const URL_APP = `http://localhost:${PORT}`;
+const { voceroI18n } = globalThis;
 let main = null;
 
 // Los comentarios se deben leer aunque no se haya hecho clic en la ventana.
@@ -22,6 +24,10 @@ function guard(contents) {
 }
 
 async function start() {
+  // Idioma del sistema operativo: decide si la interfaz va en español o en inglés.
+  const language = app.getPreferredSystemLanguages()[0] || app.getLocale();
+  process.env.VOCERO_LANG = language;
+  voceroI18n.lang = voceroI18n.of(language);
   process.env.VOCERO_LOG = join(app.getPath('userData'), 'tts.log');
   // Con la versión puesta, el servidor avisa al panel cuando hay una más nueva.
   process.env.VOCERO_VERSION = app.getVersion();
@@ -44,10 +50,10 @@ async function start() {
 // Una ventana normal y no un diálogo de error: estos bloquean la app y no dejan cerrarla.
 async function fail(err) {
   const detail = err?.code === 'EADDRINUSE'
-    ? `El puerto ${PORT} está ocupado. Cierra la otra copia de Vocero (o la terminal donde corre) y vuelve a abrirlo.`
+    ? voceroI18n.t('El puerto {port} está ocupado. Cierra la otra copia de Vocero (o la terminal donde corre) y vuelve a abrirlo.', { port: PORT })
     : String(err?.stack ?? err);
   const safe = detail.replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'));
-  const page = `<meta charset="utf-8"><title>Vocero</title><body style="font:15px/1.5 system-ui;background:#0e0e10;color:#f1f1f1;padding:1.5rem"><h2>Vocero no pudo abrir</h2><p style="white-space:pre-wrap">${safe}</p>`;
+  const page = `<meta charset="utf-8"><title>Vocero</title><body style="font:15px/1.5 system-ui;background:#0e0e10;color:#f1f1f1;padding:1.5rem"><h2>${voceroI18n.t('Vocero no pudo abrir')}</h2><p style="white-space:pre-wrap">${safe}</p>`;
   main = new BrowserWindow({ width: 480, height: 260, title: 'Vocero', backgroundColor: '#0e0e10', autoHideMenuBar: true });
   await main.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page)}`);
   app.focus({ steal: true });

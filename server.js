@@ -7,8 +7,13 @@ import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { createYoutube, parseYoutubeUrl, parseChannel, findLives } from './youtube.js';
 import { createTwitch, parseTwitchChannel } from './twitch.js';
 import { findUpdate } from './updates.js';
+import './public/i18n.js';
 
 const PORT = Number(process.env.PORT) || 3000;
+// La app pasa el idioma del sistema; con npm start se toma el de la configuración regional.
+const { voceroI18n } = globalThis;
+voceroI18n.lang = voceroI18n.of(process.env.VOCERO_LANG || Intl.DateTimeFormat().resolvedOptions().locale);
+const { t, lang } = voceroI18n;
 // El respaldo de Euler para buscar la sala es de pago: sin plan solo añade errores.
 RoomIdRouteConfig.skipFetchRoomIdFromEulerRoute = !process.env.EULER_API_KEY;
 
@@ -30,7 +35,7 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => {
 
 const clients = new Set();
 let connection = null;
-let status = { state: 'off', message: 'Desconectado' };
+let status = { state: 'off', message: t('Desconectado') };
 
 function send(event, data) {
   for (const res of clients) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -67,7 +72,7 @@ function toComment(data) {
   const followStatus = Number(user.followInfo?.followStatus ?? user.followStatus ?? 0);
   return {
     user: user.uniqueId ?? user.displayId ?? '',
-    name: user.nickname || user.uniqueId || 'alguien',
+    name: user.nickname || user.uniqueId || t('alguien'),
     text: data.comment ?? data.content ?? '',
     follower: Boolean(identity.isFollowerOfAnchor || identity.isMutualFollowingWithAnchor || followStatus > 0),
     moderator: Boolean(identity.isModeratorOfAnchor),
@@ -99,12 +104,12 @@ async function reconnect(reason) {
   if (!target) return;
   if (retries >= 10) {
     target = null;
-    return setStatus('off', `${reason}. No se pudo reconectar; pulsa Conectar`);
+    return setStatus('off', t('{reason}. No se pudo reconectar; pulsa Conectar', { reason }));
   }
   // Espera creciente para no agotar el límite del servidor de firmas.
   const wait = Math.min(5 * 2 ** retries, 60);
   retries += 1;
-  setStatus('connecting', `${reason}. Reintento ${retries} en ${wait} s…`);
+  setStatus('connecting', t('{reason}. Reintento {n} en {s} s…', { reason, n: retries, s: wait }));
   retryTimer = setTimeout(() => open(target, true), wait * 1000);
 }
 
@@ -132,28 +137,28 @@ async function open(username, isRetry) {
   current.on(WebcastEvent.STREAM_END, () => {
     if (!active()) return;
     disconnect();
-    setStatus('off', 'El live terminó');
+    setStatus('off', t('El live terminó'));
   });
   current.on(ControlEvent.DISCONNECTED, ({ code, reason } = {}) => {
     if (!active()) return;
     log(`TikTok cerró la conexión (código ${code ?? '?'} ${reason ?? ''})`);
-    reconnect('Se perdió la conexión');
+    reconnect(t('Se perdió la conexión'));
   });
   current.on(ControlEvent.ERROR, (err) => log('Error de TikTok:', err?.info ?? '', err?.exception ?? err));
 
-  setStatus('connecting', `Conectando con @${username}…`);
+  setStatus('connecting', t('Conectando con @{user}…', { user: username }));
   try {
     const state = await current.connect(isRetry && roomId ? roomId : undefined);
     if (!active()) return;
     retries = 0;
     roomId = state?.roomId ?? '';
     lastData = Date.now();
-    setStatus('on', `Conectado a @${username}`);
+    setStatus('on', t('Conectado a @{user}', { user: username }));
   } catch (err) {
     log('Fallo al conectar:', err);
     if (!active()) return;
     const offline = err instanceof UserOfflineError;
-    const message = offline ? `@${username} no está en vivo` : `No se pudo conectar con @${username}`;
+    const message = t(offline ? '@{user} no está en vivo' : 'No se pudo conectar con @{user}', { user: username });
     roomId = '';
     // TikTok a veces bloquea la búsqueda de la sala; eso se arregla reintentando.
     const temporary = !offline && !String(err?.message).includes('cancelled') && !JSON.stringify(err?.config?.requestErrs?.map(String) ?? []).includes('user_not_found');
@@ -165,7 +170,7 @@ async function open(username, isRetry) {
 
 // Una conexión puede quedarse muda sin avisar: si no llega nada en 90 s, se reabre.
 setInterval(() => {
-  if (status.state === 'on' && Date.now() - lastData > 90_000) reconnect('TikTok dejó de enviar datos');
+  if (status.state === 'on' && Date.now() - lastData > 90_000) reconnect(t('TikTok dejó de enviar datos'));
 }, 10_000).unref();
 
 // Mantiene viva la conexión con el panel.
@@ -176,7 +181,7 @@ const youtube = new Map(); // id -> { reader, status }
 let ytCount = 0;
 
 function addYoutube(id, url) {
-  const entry = { status: { id, url, state: 'off', message: 'Desconectado' } };
+  const entry = { status: { id, url, state: 'off', message: t('Desconectado') } };
   const name = `YouTube ${++ytCount}:`;
   entry.reader = createYoutube({
     log: (...args) => log(name, ...args),
@@ -192,7 +197,7 @@ function addYoutube(id, url) {
   return entry;
 }
 
-let twStatus = { state: 'off', message: 'Desconectado' };
+let twStatus = { state: 'off', message: t('Desconectado') };
 const twitch = createTwitch({
   log,
   onComment: publish,
@@ -215,9 +220,11 @@ async function listVoices() {
   if (!voices) {
     const all = await allVoices();
     voices = all
-      .filter((v) => v.Locale.startsWith('es-'))
+      .filter((v) => v.Locale.startsWith('es-') || (lang === 'en' && v.Locale.startsWith('en-')))
       .map((v) => ({ id: v.ShortName, locale: v.Locale, gender: v.Gender }))
       .sort((a, b) => a.id.localeCompare(b.id));
+  // En inglés van primero las voces en inglés.
+    if (lang === 'en') voices.sort((a, b) => a.locale.startsWith('es') - b.locale.startsWith('es'));
   }
   return voices;
 }
@@ -247,6 +254,12 @@ async function readJson(req) {
   return JSON.parse(body || '{}');
 }
 
+async function page(res, name) {
+  const html = await readFile(new URL(`./public/${name}`, import.meta.url), 'utf8');
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(html.replace('<html lang="es">', `<html lang="${lang}">`));
+}
+
 function json(res, code, data) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(data));
@@ -263,12 +276,14 @@ export const server = createServer(async (req, res) => {
   const route = `${req.method} ${url.pathname}`;
   try {
     if (route === 'GET /') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(await readFile(new URL('./public/index.html', import.meta.url)));
+      return page(res, 'index.html');
     }
     if (route === 'GET /chat') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(await readFile(new URL('./public/chat.html', import.meta.url)));
+      return page(res, 'chat.html');
+    }
+    if (route === 'GET /i18n.js') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+      return res.end(await readFile(new URL('./public/i18n.js', import.meta.url)));
     }
     if (route === 'GET /events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
@@ -317,7 +332,7 @@ export const server = createServer(async (req, res) => {
     if (route === 'POST /connect') {
       const { username } = await readJson(req);
       const clean = String(username ?? '').trim().replace(/^@/, '');
-      if (!/^[\w.]{2,30}$/.test(clean)) return json(res, 400, { error: 'Usuario no válido' });
+      if (!/^[\w.]{2,30}$/.test(clean)) return json(res, 400, { error: t('Usuario no válido') });
       connect(clean);
       return json(res, 202, {});
     }
@@ -328,7 +343,7 @@ export const server = createServer(async (req, res) => {
     }
     if (route === 'POST /twitch/connect') {
       const channel = parseTwitchChannel((await readJson(req)).channel);
-      if (!channel) return json(res, 400, { error: 'Canal no válido' });
+      if (!channel) return json(res, 400, { error: t('Canal no válido') });
       twitch.connect(channel);
       return json(res, 202, {});
     }
@@ -338,20 +353,20 @@ export const server = createServer(async (req, res) => {
     }
     if (route === 'POST /youtube/find') {
       const channel = parseChannel((await readJson(req)).channel);
-      if (!channel) return json(res, 400, { error: 'Canal no válido' });
+      if (!channel) return json(res, 400, { error: t('Canal no válido') });
       try {
         const lives = await findLives(channel);
         log(`Canal ${channel}: ${lives.length} en vivo`);
         return json(res, 200, { lives });
       } catch (err) {
         log('No se pudo revisar el canal:', channel, err?.message ?? err);
-        return json(res, 502, { error: 'No se pudo revisar ese canal' });
+        return json(res, 502, { error: t('No se pudo revisar ese canal') });
       }
     }
     if (route === 'POST /youtube/connect') {
       const { id, url: liveUrl } = await readJson(req);
       const videoId = parseYoutubeUrl(liveUrl);
-      if (!/^[a-z0-9]{1,20}$/.test(id) || !videoId) return json(res, 400, { error: 'Pega la URL del directo' });
+      if (!/^[a-z0-9]{1,20}$/.test(id) || !videoId) return json(res, 400, { error: t('Pega la URL del directo') });
       const entry = youtube.get(id) ?? addYoutube(id, liveUrl);
       entry.status.url = String(liveUrl).trim();
       entry.reader.connect(videoId);
@@ -373,7 +388,7 @@ export const server = createServer(async (req, res) => {
     if (route === 'POST /tts') {
       const { text, voice, rate, pitch } = await readJson(req);
       if (!text || !(await allVoices()).some((v) => v.ShortName === voice)) {
-        return json(res, 400, { error: 'Texto o voz no válidos' });
+        return json(res, 400, { error: t('Texto o voz no válidos') });
       }
       const audio = await synthesize(String(text).slice(0, 400), voice, Number(rate) || 1, Math.max(-50, Math.min(100, Math.round(Number(pitch) || 0))));
       res.writeHead(200, { 'Content-Type': 'audio/mpeg' });

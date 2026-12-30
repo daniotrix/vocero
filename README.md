@@ -46,6 +46,8 @@ Vocero elige la voz según la escritura del comentario y lo lee en ese idioma, s
 - Un idioma que comparta escritura con otro se lee con esa voz (por ejemplo, ucraniano con la rusa o maratí con la hindi).
 - Los idiomas distintos del español requieren internet, salvo que elijas una voz del sistema y tengas instalada una de ese idioma.
 
+La interfaz sale en español si el sistema está en español, y en inglés en cualquier otro caso (con voces en inglés además de las españolas).
+
 ## Chat en pantalla
 - **Abrir en ventana** en el panel, o http://localhost:3000/chat.
 - Fuente web para OBS / TikTok LIVE Studio: http://localhost:3000/chat?overlay=1 (fondo transparente).

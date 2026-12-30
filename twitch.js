@@ -1,5 +1,7 @@
 import WebSocket from 'ws';
 
+const t = (...args) => globalThis.voceroI18n?.t(...args) ?? args[0];
+
 // El chat de Twitch se puede leer como invitado, sin clave ni cuenta.
 export function parseTwitchChannel(input) {
   const value = String(input ?? '').trim().replace(/^@/, '');
@@ -55,10 +57,10 @@ export function createTwitch({ onComment, onStatus, log }) {
 
   function retry(reason) {
     close();
-    if (retries >= 10) return stop(`${reason}. No se pudo reconectar; pulsa Conectar`);
+    if (retries >= 10) return stop(t('{reason}. No se pudo reconectar; pulsa Conectar', { reason }));
     const wait = Math.min(5 * 2 ** retries, 60);
     retries += 1;
-    onStatus('connecting', `${reason}. Reintento ${retries} en ${wait} s…`);
+    onStatus('connecting', t('{reason}. Reintento {n} en {s} s…', { reason, n: retries, s: wait }));
     timer = setTimeout(open, wait * 1000);
   }
 
@@ -73,8 +75,8 @@ export function createTwitch({ onComment, onStatus, log }) {
     const current = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
     socket = current;
     let joined = false;
-    onStatus('connecting', `Conectando con Twitch: ${target}…`);
-    expect(15_000, () => retry('Twitch no respondió'));
+    onStatus('connecting', t('Conectando con Twitch: {channel}…', { channel: target }));
+    expect(15_000, () => retry(t('Twitch no respondió')));
 
     current.on('open', () => {
       for (const command of ['CAP REQ :twitch.tv/tags twitch.tv/commands', `NICK justinfan${Math.floor(Math.random() * 80000) + 1000}`, `JOIN #${target}`]) {
@@ -83,23 +85,23 @@ export function createTwitch({ onComment, onStatus, log }) {
     });
     current.on('message', (data) => {
       if (socket !== current) return;
-      if (joined) expect(360_000, () => retry('Twitch dejó de enviar datos'));
+      if (joined) expect(360_000, () => retry(t('Twitch dejó de enviar datos')));
       for (const line of String(data).split('\r\n')) {
         const message = parseLine(line);
         if (!message) continue;
         if (message.command === 'PING') current.send(`PONG :${message.text}`);
-        else if (message.command === 'RECONNECT') return retry('Twitch pidió reconectar');
-        else if (message.command === '001') expect(10_000, () => stop(`No se encontró el canal ${target} en Twitch`));
+        else if (message.command === 'RECONNECT') return retry(t('Twitch pidió reconectar'));
+        else if (message.command === '001') expect(10_000, () => stop(t('No se encontró el canal {channel} en Twitch', { channel: target })));
         else if (message.command === 'ROOMSTATE' && !joined) {
           joined = true;
           retries = 0;
-          expect(360_000, () => retry('Twitch dejó de enviar datos'));
-          onStatus('on', `Conectado a Twitch: ${target}`);
+          expect(360_000, () => retry(t('Twitch dejó de enviar datos')));
+          onStatus('on', t('Conectado a Twitch: {channel}', { channel: target }));
         } else if (message.command === 'PRIVMSG') onComment(toComment(message));
       }
     });
     current.on('error', (err) => log('Error de Twitch:', err.message));
-    current.on('close', () => { if (socket === current) retry('Se perdió la conexión con Twitch'); });
+    current.on('close', () => { if (socket === current) retry(t('Se perdió la conexión con Twitch')); });
   }
 
   return {
@@ -108,6 +110,6 @@ export function createTwitch({ onComment, onStatus, log }) {
       retries = 0;
       open();
     },
-    disconnect: () => stop('Twitch desconectado'),
+    disconnect: () => stop(t('Twitch desconectado')),
   };
 }

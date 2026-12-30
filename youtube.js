@@ -1,6 +1,7 @@
 import { Innertube, Log } from 'youtubei.js';
 
 Log.setLevel(Log.Level.NONE);
+const t = (...args) => globalThis.voceroI18n?.t(...args) ?? args[0];
 
 // Acepta la URL del directo (watch, live, shorts, youtu.be o YouTube Studio).
 export function parseYoutubeUrl(input) {
@@ -16,7 +17,7 @@ function toComment(item) {
   const member = [...(author.badges ?? [])].some((badge) => badge.custom_thumbnail?.length);
   return {
     platform: 'youtube',
-    name: (author.name ?? 'alguien').replace(/^@/, ''),
+    name: (author.name ?? t('alguien')).replace(/^@/, ''),
     text,
     member,
     moderator: Boolean(author.is_moderator),
@@ -46,10 +47,10 @@ export function createYoutube({ onComment, onStatus, log }) {
 
   function retry(reason) {
     close();
-    if (retries >= 10) return stop(`${reason}. No se pudo reconectar; pulsa Conectar`);
+    if (retries >= 10) return stop(t('{reason}. No se pudo reconectar; pulsa Conectar', { reason }));
     const wait = Math.min(5 * 2 ** retries, 60);
     retries += 1;
-    onStatus('connecting', `${reason}. Reintento ${retries} en ${wait} s…`);
+    onStatus('connecting', t('{reason}. Reintento {n} en {s} s…', { reason, n: retries, s: wait }));
     timer = setTimeout(() => open(true), wait * 1000);
   }
 
@@ -57,13 +58,13 @@ export function createYoutube({ onComment, onStatus, log }) {
     close();
     const current = generation;
     const stale = () => current !== generation;
-    onStatus('connecting', 'Conectando con YouTube…');
+    onStatus('connecting', t('Conectando con YouTube…'));
     try {
       client ??= await Innertube.create();
       const info = await client.getInfo(target);
       if (stale()) return;
       if (!info?.livechat || !(info.basic_info.is_live || info.basic_info.is_upcoming)) {
-        return stop(isRetry ? 'El live de YouTube terminó' : 'Ese enlace no es un directo con chat');
+        return stop(t(isRetry ? 'El live de YouTube terminó' : 'Ese enlace no es un directo con chat'));
       }
 
       const since = Date.now();
@@ -76,7 +77,7 @@ export function createYoutube({ onComment, onStatus, log }) {
         filtered = true;
         chat.applyFilter('LIVE_CHAT'); // todo el chat, no solo los "destacados"
         retries = 0;
-        onStatus('on', `Conectado a YouTube: ${info.basic_info.title}`);
+        onStatus('on', t('Conectado a YouTube: {title}', { title: info.basic_info.title }));
       });
       chat.on('chat-update', (action) => {
         if (stale() || action.type !== 'AddChatItemAction') return;
@@ -89,12 +90,12 @@ export function createYoutube({ onComment, onStatus, log }) {
         onComment(toComment(item));
       });
       chat.on('error', (err) => { if (!stale()) log('Error del chat de YouTube:', err?.message ?? err); });
-      chat.on('end', () => { if (!stale()) retry('YouTube cerró el chat'); });
+      chat.on('end', () => { if (!stale()) retry(t('YouTube cerró el chat')); });
       chat.start();
     } catch (err) {
       if (stale()) return;
       log('Fallo al conectar con YouTube:', err?.message ?? err);
-      retry('No se pudo conectar con YouTube');
+      retry(t('No se pudo conectar con YouTube'));
     }
   }
 
@@ -104,7 +105,7 @@ export function createYoutube({ onComment, onStatus, log }) {
       retries = 0;
       return open(false);
     },
-    disconnect: () => stop('YouTube desconectado'),
+    disconnect: () => stop(t('YouTube desconectado')),
   };
 }
 

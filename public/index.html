@@ -92,6 +92,7 @@
   #update[hidden] { display: none; }
   #update p { flex: 1 1 20rem; margin: 0; }
   #updateNow { background: linear-gradient(90deg, var(--purple), var(--pink)); border: 0; color: #fff; }
+  :root:lang(en) #log:empty::after { content: "Comments will appear here"; }
 </style>
 </head>
 <body>
@@ -201,8 +202,12 @@
 </aside>
 </main>
 
+<script src="/i18n.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
+const { t, lang } = voceroI18n;
+const EN = lang === 'en';
+if (EN) voceroI18n.page(document.body);
 const settings = ['username', 'audience', 'ytAudience', 'twitch', 'twAudience', 'voice', 'detectGender', 'maleVoice', 'femaleVoice', 'neutralVoice', 'rate', 'pitch', 'volume', 'sayName', 'maxLength', 'maxQueue', 'blocked'];
 const saved = JSON.parse(localStorage.getItem('tts') || '{}');
 const prop = (el) => (el.type === 'checkbox' ? 'checked' : 'value');
@@ -265,17 +270,25 @@ function addGroup(select, label, options) {
 }
 let edgeVoices = [];
 // Cada lista con su filtro de género y su voz inicial.
-const voiceSelects = { voice: [null, ''], maleVoice: ['Male', 'edge:es-MX-JorgeNeural'], femaleVoice: ['Female', 'edge:es-MX-DaliaNeural'], neutralVoice: [null, 'robot:es-MX-JorgeNeural'] };
+const robotVoice = EN ? 'en-US-GuyNeural' : 'es-MX-JorgeNeural';
+const voiceSelects = {
+  voice: [null, EN ? 'edge:en-US-AriaNeural' : 'edge:es-MX-DaliaNeural'],
+  maleVoice: ['Male', EN ? 'edge:en-US-GuyNeural' : 'edge:es-MX-JorgeNeural'],
+  femaleVoice: ['Female', EN ? 'edge:en-US-AriaNeural' : 'edge:es-MX-DaliaNeural'],
+  neutralVoice: [null, 'robot:' + robotVoice],
+};
+// Con la interfaz en inglés se ofrecen también voces en inglés.
+const localVoice = (v) => v.localService && (v.lang.startsWith('es') || (EN && v.lang.startsWith('en')));
 function renderVoices() {
   for (const [id, [gender, initial]] of Object.entries(voiceSelects)) {
     const select = $(id);
     select.replaceChildren();
-    if (!gender && edgeVoices.length) addGroup(select, 'Efectos (requieren internet)', [['robot:es-MX-JorgeNeural', 'Robot']]);
-    addGroup(select, 'Neuronales (requieren internet)', edgeVoices.filter((v) => !gender || v.gender === gender).map((v) =>
-      ['edge:' + v.id, `${v.id.split('-')[2].replace('Neural', '')} · ${v.locale} · ${v.gender === 'Female' ? 'mujer' : 'hombre'}`]));
+    if (!gender && edgeVoices.length) addGroup(select, t('Efectos (requieren internet)'), [['robot:' + robotVoice, 'Robot']]);
+    addGroup(select, t('Neuronales (requieren internet)'), edgeVoices.filter((v) => !gender || v.gender === gender).map((v) =>
+      ['edge:' + v.id, `${v.id.split('-')[2].replace('Neural', '')} · ${v.locale} · ${t(v.gender === 'Female' ? 'mujer' : 'hombre')}`]));
     // El sistema no informa el género de sus voces: se muestran todas.
-    addGroup(select, 'Del sistema (sin internet)', speechSynthesis.getVoices()
-      .filter((v) => v.lang.startsWith('es') && v.localService)
+    addGroup(select, t('Del sistema (sin internet)'), speechSynthesis.getVoices()
+      .filter(localVoice)
       .map((v) => ['local:' + v.voiceURI, `${v.name} · ${v.lang}`]));
     select.value = saved[id] || initial;
     if (select.selectedIndex < 0) select.selectedIndex = 0;
@@ -321,7 +334,7 @@ function speakLocal(text, id) {
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
     u.voice = speechSynthesis.getVoices().find((v) => v.voiceURI === id) ?? null;
-    u.lang = u.voice?.lang ?? 'es-ES';
+    u.lang = u.voice?.lang ?? (EN ? 'en-US' : 'es-ES');
     u.rate = Number($('rate').value);
     u.pitch = 1 + Number($('pitch').value) / 100;
     u.volume = Number($('volume').value);
@@ -386,7 +399,7 @@ async function speakEdge(text, voice, robot) {
   try {
     await new Promise((resolve, reject) => {
       audio.onended = resolve;
-      audio.onerror = () => reject(new Error('No se pudo reproducir el audio'));
+      audio.onerror = () => reject(new Error(t('No se pudo reproducir el audio')));
       stopCurrent = () => { audio.pause(); resolve(); };
       audio.play().catch(reject);
     });
@@ -436,7 +449,7 @@ function withTimeout(promise, text) {
   const limit = new Promise((_, reject) => {
     timer = setTimeout(() => {
       stopCurrent();
-      reject(new Error('La voz no respondió, se saltó el mensaje'));
+      reject(new Error(t('La voz no respondió, se saltó el mensaje')));
     }, ms);
   });
   return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
@@ -456,7 +469,7 @@ async function play() {
         if (other && kind === 'local') {
           // Quien elige voz del sistema no envía texto fuera: se busca una local de ese idioma.
           id = speechSynthesis.getVoices().find((v) => v.localService && v.lang.startsWith(other.lang))?.voiceURI;
-          if (!id) throw new Error('No hay una voz del sistema para ese idioma; elige una voz neuronal');
+          if (!id) throw new Error(t('No hay una voz del sistema para ese idioma; elige una voz neuronal'));
         } else if (other) id = other.voice;
         await withTimeout(kind === 'local' ? speakLocal(text, id) : speakEdge(text, id, kind === 'robot'), text);
       }
@@ -523,9 +536,9 @@ $('blocked').addEventListener('change', shareBlocked);
 function spoken(name, text) {
   const other = foreign(text);
   const otherName = name && foreign(name);
-  if (!other && !otherName) return name ? `${name} dice: ${text}` : text;
+  if (!other && !otherName) return name ? t('{name} dice: {text}', { name, text }) : text;
   const parts = [{ text, other }];
-  if (name) parts.unshift(otherName ? { text: name, other: otherName } : { text: `${name} dice:` });
+  if (name) parts.unshift(otherName ? { text: name, other: otherName } : { text: t('{name} dice:', { name }) });
   return parts;
 }
 
@@ -570,7 +583,7 @@ function renderChips(id, items, label, onUse, onForget) {
     forget.type = 'button';
     forget.className = 'forget';
     forget.textContent = '✕';
-    forget.setAttribute('aria-label', 'Borrar ' + label(item));
+    forget.setAttribute('aria-label', t('Borrar {item}', { item: label(item) }));
     forget.onclick = () => onForget(item);
     li.append(use, forget);
     return li;
@@ -597,10 +610,10 @@ $('form').addEventListener('submit', async (e) => {
 });
 $('disconnect').onclick = () => { queue.length = 0; skips++; stopCurrent(); post('/disconnect'); };
 $('test').onclick = () => {
-  if (!$('detectGender').checked) return enqueue('Hola, así se van a escuchar los comentarios de tu directo.');
-  enqueue('Esta es la voz de hombre.', 'male');
-  enqueue('Esta es la voz de mujer.', 'female');
-  enqueue('Esta es la voz neutral.');
+  if (!$('detectGender').checked) return enqueue(t('Hola, así se van a escuchar los comentarios de tu directo.'));
+  enqueue(t('Esta es la voz de hombre.'), 'male');
+  enqueue(t('Esta es la voz de mujer.'), 'female');
+  enqueue(t('Esta es la voz neutral.'));
 };
 $('skip').onclick = () => { skips++; stopCurrent(); };
 $('clear').onclick = () => { queue.length = 0; skips++; stopCurrent(); };
@@ -646,6 +659,7 @@ function addRow(id = newId(), url = '') {
   });
   row.querySelector('.stop').onclick = () => post('/youtube/disconnect', { id }, 'ytStatus' + id);
   row.querySelector('.remove').onclick = () => { row.remove(); forgetLive(id); post('/youtube/remove', { id }); };
+  if (EN) voceroI18n.page(row);
   $('ytList').append(row);
   return row;
 }
@@ -662,14 +676,14 @@ const renderChannels = () => renderChips('channels', saved.channels, channelName
 });
 
 async function searchChannel(channel) {
-  $('channelStatus').textContent = `Buscando lives en ${channelName(channel)}…`;
+  $('channelStatus').textContent = t('Buscando lives en {channel}…', { channel: channelName(channel) });
   const res = await fetch('/youtube/find', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ channel }),
   });
   if (!res.ok) {
-    $('channelStatus').textContent = res.status === 404 ? 'Reinicia el servidor: Ctrl+C y npm start' : (await res.json()).error;
+    $('channelStatus').textContent = res.status === 404 ? t('Reinicia el servidor: Ctrl+C y npm start') : (await res.json()).error;
     return;
   }
   const { lives } = await res.json();
@@ -687,8 +701,8 @@ async function searchChannel(channel) {
   store();
   renderChannels();
   $('channelStatus').textContent = lives.length
-    ? `${channelName(channel)}: ${lives.length} en vivo`
-    : `${channelName(channel)} no tiene directos públicos ahora`;
+    ? t('{channel}: {count} en vivo', { channel: channelName(channel), count: lives.length })
+    : t('{channel} no tiene directos públicos ahora', { channel: channelName(channel) });
 }
 renderChannels();
 
@@ -747,7 +761,7 @@ events.addEventListener('tw-status', (e) => showStatus('twStatus', JSON.parse(e.
 events.addEventListener('yt-status', (e) => {
   const data = JSON.parse(e.data);
   // Un servidor sin reiniciar manda los antiguos campos fijos, sin id.
-  if (!data.id) return showStatus('status', { state: 'off', message: 'Reinicia el servidor: Ctrl+C y npm start' });
+  if (!data.id) return showStatus('status', { state: 'off', message: t('Reinicia el servidor: Ctrl+C y npm start') });
   if (!ytRow(data.id)) addRow(data.id, data.url);
   showStatus('ytStatus' + data.id, data);
 });
@@ -758,7 +772,7 @@ events.addEventListener('yt-remove', (e) => {
 });
 events.addEventListener('comment', (e) => onComment(JSON.parse(e.data)));
 events.onopen = shareBlocked;
-events.onerror = () => { $('status').textContent = 'Sin conexión con el servidor local'; };
+events.onerror = () => { $('status').textContent = t('Sin conexión con el servidor local'); };
 
 // Aviso de versión nueva (solo en la app de escritorio). No tapa nada para no cortar un live.
 async function checkUpdate() {
